@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { titleFor, toolFor } from './tools'
+import { NOT_FOUND_TITLE, titleFor, toolFor } from './tools'
 import { Home } from './components/layout/home'
 import { link, useRoute } from './lib/router'
 import { ThemeToggle } from './components/layout/theme-toggle'
@@ -10,11 +10,12 @@ const Workspace = lazy(() => import('./components/pdf/workspace').then((module) 
 export default function App() {
   const route = useRoute()
   const tool = toolFor(route)
+  const isHome = route === ''
 
   // The static page carries the right title for a direct visit; in-app navigation keeps it in step.
   useEffect(() => {
-    document.title = titleFor(tool)
-  }, [tool])
+    document.title = isHome || tool ? titleFor(tool) : NOT_FOUND_TITLE
+  }, [isHome, tool])
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-text">
@@ -43,8 +44,19 @@ export default function App() {
               <Workspace key={tool.slug} tool={tool.slug} />
             </Suspense>
           </section>
-        ) : (
+        ) : isHome ? (
           <Home />
+        ) : (
+          <section aria-labelledby="not-found-title">
+            <h1 id="not-found-title" className="text-2xl font-semibold tracking-tight">
+              Page not found
+            </h1>
+            <p className="mt-3">
+              <a {...link('')} className="text-accent underline">
+                All tools
+              </a>
+            </p>
+          </section>
         )}
       </main>
     </div>

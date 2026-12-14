@@ -81,6 +81,7 @@ export const MORE: readonly ToolSlug[] = ['organize', 'fill', 'view']
 export const SLUGS: readonly string[] = TOOLS.map((tool) => tool.slug)
 
 export const SITE_TITLE = 'PDF Lab — free PDF tools in your browser'
+export const NOT_FOUND_TITLE = 'Page not found — PDF Lab'
 export const SITE_DESCRIPTION =
   'Free PDF tools that run in your browser: sign, edit, merge, split, compress, convert, fill forms. No sign-up, and your files are never uploaded.'
 

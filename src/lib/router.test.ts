@@ -7,4 +7,10 @@ describe('routes', () => {
     expect(routeFrom('/pdf-lab/', '/pdf-lab/')).toBe('')
     expect(routeFrom('/split', '/')).toBe('split')
   })
+
+  it('preserves unknown paths so they can be distinguished from home', () => {
+    expect(routeFrom('/pdf-lab/unknown/', '/pdf-lab/')).toBe('unknown')
+    expect(routeFrom('/pdf-lab/merge/unknown/', '/pdf-lab/')).toBe('merge/unknown')
+    expect(routeFrom('/unknown/', '/')).toBe('unknown')
+  })
 })

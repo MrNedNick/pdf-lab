@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vitest/config'
-import { SITE_DESCRIPTION, TOOLS, titleFor, type Tool } from './src/tools.ts'
+import { NOT_FOUND_TITLE, SITE_DESCRIPTION, TOOLS, titleFor, type Tool } from './src/tools.ts'
 
 const SITE = 'https://mrnednick.github.io/pdf-lab/'
 
@@ -44,7 +44,8 @@ function pagesFallback(): Plugin {
         mkdirSync(resolve(outDir, tool.slug), { recursive: true })
         writeFileSync(resolve(outDir, tool.slug, 'index.html'), headFor(html, tool))
       }
-      writeFileSync(resolve(outDir, '404.html'), headFor(html))
+      const notFound = html.replace(/<title>.*?<\/title>/, `<title>${NOT_FOUND_TITLE}</title>`)
+      writeFileSync(resolve(outDir, '404.html'), notFound)
     },
   }
 }
