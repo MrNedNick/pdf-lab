@@ -44,7 +44,7 @@ A file dropped on the home page goes straight into the tool picked next. Every t
 
 ## Quality
 
-- 45 unit tests (Vitest): page ranges, layout of photos on paper, history, line detection, writing marks and forms, fonts, compression rules.
+- Unit tests (Vitest) cover page ranges, layout of photos on paper, history, line detection, writing marks and forms, fonts, compression rules, and routing.
 - End-to-end tests (Playwright) on the production build, desktop and phone: every tool's main scenario, with the downloaded file read back and checked — page order, rotation, text, form values, images, sizes. Any console error fails a test.
 - CI runs lint, unit tests, the build and the end-to-end tests on every push; the demo is deployed to GitHub Pages only after all of them pass.
 - Keyboard: pages and marks can be selected, moved, rotated and deleted without a mouse; light and dark themes; works from 360 px wide.
