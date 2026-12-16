@@ -4,6 +4,8 @@
 
 **Live:** https://mrnednick.github.io/pdf-lab/
 
+Use **Continue with this file in** to pass a single PDF result to another tool in the same tab. For example, merge several PDFs, sign the merged file, and compress it before downloading. The handoff stays in memory and clears when the page reloads.
+
 ![Home page: a drop zone and six tasks](docs/home.png)
 
 ## Tools
@@ -45,7 +47,7 @@ A file dropped on the home page goes straight into the tool picked next. Every t
 ## Quality
 
 - Unit tests (Vitest) cover page ranges, layout of photos on paper, history, line detection, writing marks and forms, fonts, compression rules, and routing.
-- End-to-end tests (Playwright) on the production build, desktop and phone: every tool's main scenario, with the downloaded file read back and checked — page order, rotation, text, form values, images, sizes. Any console error fails a test.
+- End-to-end tests (Playwright) on the production build, desktop and phone: every tool's main scenario and cross-tool handoffs. Tests read back downloaded files to check page order, rotation, text, form values, images and sizes. Any console error fails a test.
 - CI runs lint, unit tests, the build and the end-to-end tests on every push; the demo is deployed to GitHub Pages only after all of them pass.
 - Keyboard: pages and marks can be selected, moved, rotated and deleted without a mouse; light and dark themes; works from 360 px wide.
 
