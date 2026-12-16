@@ -3,9 +3,12 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PageSize } from '../../pdf/use-document'
 import { filledCount, fillForm, initialValues, readFields, type FieldValue, type FormField } from '../../pdf/form'
 import { notoSans } from '../../pdf/lib'
-import { derivedName, download } from '../../pdf/write'
+import { derivedName } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { href } from '../../lib/router'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
+import { ContinuePdf } from './continue-pdf'
 import { PageCanvas } from './page-canvas'
 
 interface Props {
@@ -16,7 +19,7 @@ interface Props {
   password?: string
 }
 
-/** Real inputs over the form's own fields; the values go into the file on Download. */
+/** Real inputs over the form's own fields; the values go into the PDF on export. */
 export function FormTool({ doc, sizes, bytes, name, password }: Props) {
   const [fields, setFields] = useState<FormField[] | null>(null)
   const [values, setValues] = useState<Record<string, FieldValue>>({})
@@ -24,6 +27,7 @@ export function FormTool({ doc, sizes, bytes, name, password }: Props) {
   const [flatten, setFlatten] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const output = usePdfOutput()
   const [width, setWidth] = useState(800)
   const column = useRef<HTMLDivElement>(null)
 
@@ -53,11 +57,12 @@ export function FormTool({ doc, sizes, bytes, name, password }: Props) {
 
   const set = (field: string, value: FieldValue) => setValues((current) => ({ ...current, [field]: value }))
 
-  const save = async () => {
+  const save = async (next?: ToolSlug) => {
     setBusy(true)
     try {
-      download(await fillForm(bytes, password, values, flatten, notoSans), derivedName(name, 'filled'))
-      setStatus(flatten ? 'Saved as a finished document — the fields are now part of the page.' : 'Saved. The fields can still be changed in any PDF reader.')
+      const written = await fillForm(bytes, password, values, flatten, notoSans)
+      const problem = output(written, derivedName(name, 'filled'), next)
+      setStatus(problem ?? (flatten ? 'Saved as a finished document — the fields are now part of the page.' : 'Saved. The fields can still be changed in any PDF reader.'))
     } catch {
       setStatus('The form could not be written. Try again, or save without making it final.')
     } finally {
@@ -100,6 +105,7 @@ export function FormTool({ doc, sizes, bytes, name, password }: Props) {
           Download PDF
         </Button>
       </div>
+      <ContinuePdf from="fill" busy={busy} onContinue={(tool) => void save(tool)} />
       <p role="status" className="min-h-5 text-sm text-text-muted">
         {status}
       </p>

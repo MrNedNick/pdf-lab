@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { compress, formatSize, LEVELS, verdictFor, type CompressResult, type Level } from '../../pdf/compress'
-import { derivedName, download } from '../../pdf/write'
+import { derivedName } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { Button } from '../button/button'
 import { Progress } from '../progress/progress'
+import { ContinuePdf } from './continue-pdf'
 
 interface Props {
   bytes: Uint8Array
@@ -16,6 +18,7 @@ export function CompressTool({ bytes, name, password }: Props) {
   const [progress, setProgress] = useState<[number, number] | null>(null)
   const [result, setResult] = useState<CompressResult | null>(null)
   const [error, setError] = useState('')
+  const output = usePdfOutput()
 
   const run = async () => {
     setResult(null)
@@ -32,6 +35,7 @@ export function CompressTool({ bytes, name, password }: Props) {
 
   const saved = result ? 1 - result.after / result.before : 0
   const verdict = result ? verdictFor(result, level) : null
+  const filename = derivedName(name, 'compressed')
 
   return (
     <section aria-label="Compress" className="mt-6 space-y-5">
@@ -42,6 +46,7 @@ export function CompressTool({ bytes, name, password }: Props) {
             <input
               type="radio"
               name="level"
+              disabled={progress !== null}
               checked={level === value}
               onChange={() => {
                 setLevel(value)
@@ -73,24 +78,29 @@ export function CompressTool({ bytes, name, password }: Props) {
         </p>
       )}
 
-      <div role="status">
-        {result && (
-          <div className="space-y-3 rounded-lg border border-border bg-surface-raised p-4">
-            <p className="text-2xl font-semibold tabular-nums">
-              {formatSize(result.before)} → {formatSize(result.after)}
-              {saved > 0 && <span className="ml-2 text-base font-medium text-text-muted">−{Math.round(saved * 100)}%</span>}
-            </p>
-            {verdict?.worthIt ? (
-              <>
+      <div className={result ? 'space-y-3 rounded-lg border border-border bg-surface-raised p-4' : undefined}>
+        <div role="status" className="space-y-3">
+          {result && (
+            <>
+              <p className="text-2xl font-semibold tabular-nums">
+                {formatSize(result.before)} → {formatSize(result.after)}
+                {saved > 0 && <span className="ml-2 text-base font-medium text-text-muted">−{Math.round(saved * 100)}%</span>}
+              </p>
+              {verdict?.worthIt ? (
                 <p className="text-sm text-text-muted">
                   {result.replaced} of {result.images} {result.images === 1 ? 'picture' : 'pictures'} made smaller.
                 </p>
-                <Button onClick={() => download(result.bytes, derivedName(name, 'compressed'))}>Download smaller PDF</Button>
-              </>
-            ) : (
-              <p className="text-sm">{verdict?.reason}</p>
-            )}
-          </div>
+              ) : (
+                <p className="text-sm">{verdict?.reason}</p>
+              )}
+            </>
+          )}
+        </div>
+        {result && verdict?.worthIt && (
+          <>
+            <Button onClick={() => output(result.bytes, filename)}>Download smaller PDF</Button>
+            <ContinuePdf from="compress" onContinue={(tool) => setError(output(result.bytes, filename, tool) ?? '')} />
+          </>
         )}
       </div>
     </section>

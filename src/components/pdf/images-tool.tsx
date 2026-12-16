@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { imagesToPdf, layout, prepareImage, type LayoutOptions, type PreparedImage } from '../../pdf/images'
 import { move } from '../../pdf/organize'
 import { onArrival } from '../../lib/handoff'
-import { download } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
 import { Tab, TabList, TabPanel, Tabs } from '../tabs/tabs'
+import { ContinuePdf } from './continue-pdf'
 import { FileDrop } from './file-drop'
 import { OrderList } from './order-list'
 
@@ -108,8 +110,8 @@ function ImagesToPdf() {
       )
   }
 
-  // Files dropped on the home page, taken once on arrival; later renders find the handoff empty.
-  useEffect(() => onArrival(add), [])
+  useEffect(() => onArrival('images', add), [])
+  const output = usePdfOutput()
 
   const remove = (gone: Item) => {
     URL.revokeObjectURL(gone.url)
@@ -117,7 +119,7 @@ function ImagesToPdf() {
   }
 
   const ready = items.length > 0 && items.every((item) => item.image)
-  const run = async () => {
+  const run = async (next?: ToolSlug) => {
     setBusy(true)
     try {
       const bytes = await imagesToPdf(
@@ -125,8 +127,7 @@ function ImagesToPdf() {
         options,
       )
       const name = items.length === 1 ? `${items[0]!.name.replace(/\.[^.]+$/, '') || 'image'}.pdf` : 'images.pdf'
-      download(bytes, name)
-      setStatus(`PDF with ${items.length} ${items.length === 1 ? 'page' : 'pages'} ready`)
+      setStatus(output(bytes, name, next) ?? `PDF with ${items.length} ${items.length === 1 ? 'page' : 'pages'} ready`)
     } catch {
       setStatus('The PDF could not be made. Try again.')
     } finally {
@@ -202,6 +203,7 @@ function ImagesToPdf() {
           {items.some((item) => item.broken) ? 'Remove the marked images first.' : status}
         </p>
       </div>
+      {ready && <ContinuePdf from="images" busy={busy} onContinue={(tool) => void run(tool)} />}
     </section>
   )
 }

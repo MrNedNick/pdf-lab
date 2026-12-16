@@ -20,11 +20,10 @@ export function Workspace({ tool }: { tool: string }) {
   const { state, openFile, unlock, close } = useDocument()
   const [password, setPassword] = useState('')
 
-  // A PDF dropped on the home page opens straight away. Merge and Images take their own files —
-  // including the PDF side of Images, which must not catch the photos meant for the other tab.
+  // Merge and Images receive their own files. The PDF side of Images opens files from its picker.
   useEffect(() => {
     if (tool === 'merge' || tool === 'images' || tool === 'pdf-to-images') return
-    return onArrival(([file]) => openFile(file!))
+    return onArrival(tool, ([file]) => openFile(file!))
   }, [tool, openFile])
 
   // Every tool but the plain viewer writes a file; fetch the writer while the user is still choosing.

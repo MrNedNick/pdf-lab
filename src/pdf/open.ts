@@ -6,6 +6,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 GlobalWorkerOptions.workerSrc = workerUrl
 
 export type OpenFailure = 'password' | 'wrong-password' | 'broken'
+export const MAX_PDF_BYTES = 200 * 1024 * 1024
 
 export class OpenError extends Error {
   readonly reason: OpenFailure

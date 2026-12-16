@@ -19,9 +19,12 @@ import {
 } from '../../pdf/marks'
 import { stamp, type PageSpace } from '../../pdf/stamp'
 import { notoSans } from '../../pdf/lib'
-import { derivedName, download } from '../../pdf/write'
+import { derivedName } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { cn } from '../../lib/cn'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
+import { ContinuePdf } from './continue-pdf'
 import { PageCanvas } from './page-canvas'
 import { SignaturePanel } from './signature-panel'
 import { remembered, type Signature } from '../../pdf/signature'
@@ -62,7 +65,7 @@ interface Props {
   password?: string
 }
 
-/** Text, highlights, drawings and white-outs over the pages; written into the file on Download. */
+/** Text, highlights, drawings and white-outs written into the PDF on export. */
 export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: Props) {
   const tools = mode === 'sign' ? SIGN_TOOLS : EDIT_TOOLS
   const [signature, setSignature] = useState<Signature | null>(() => (mode === 'sign' ? remembered() : null))
@@ -79,6 +82,7 @@ export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: P
   const [pending, setPending] = useState<Mark[]>([])
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const output = usePdfOutput()
   const [width, setWidth] = useState(800)
   const column = useRef<HTMLDivElement>(null)
   const lines = useRef(new Map<number, Promise<TextLine[]>>())
@@ -306,7 +310,7 @@ export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: P
     } else if (text !== mark.text) commit(marks.map((it) => (it.id === id ? { ...it, text } : it)))
   }
 
-  const save = async () => {
+  const save = async (next?: ToolSlug) => {
     setBusy(true)
     try {
       const spaces = new Map<number, PageSpace>()
@@ -315,8 +319,9 @@ export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: P
         const viewport = page.getViewport({ scale: 1 })
         spaces.set(number, { toPdf: (x, y) => viewport.convertToPdfPoint(x, y) as [number, number], rotation: page.rotate })
       }
-      download(await stamp(bytes, password, marks, (number) => spaces.get(number)!, notoSans), derivedName(name, mode === 'sign' ? 'signed' : 'edited'))
-      setStatus(`Saved with ${marks.length} ${marks.length === 1 ? 'change' : 'changes'}`)
+      const written = await stamp(bytes, password, marks, (number) => spaces.get(number)!, notoSans)
+      const problem = output(written, derivedName(name, mode === 'sign' ? 'signed' : 'edited'), next)
+      setStatus(problem ?? `Saved with ${marks.length} ${marks.length === 1 ? 'change' : 'changes'}`)
     } catch {
       setStatus('The file could not be written. Try again.')
     } finally {
@@ -390,6 +395,7 @@ export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: P
         </div>
         <p className="text-xs text-text-muted">{hint}</p>
       </div>
+      {marks.length > 0 && <ContinuePdf from={mode} busy={busy} onContinue={(tool) => void save(tool)} />}
       <p role="status" className="min-h-5 text-sm text-text-muted">
         {status}
       </p>

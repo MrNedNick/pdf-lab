@@ -2,9 +2,12 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PageSize } from '../../pdf/use-document'
 import { changed, move, remove, rotate, selectRange, tilesFor, type Tile } from '../../pdf/organize'
-import { derivedName, download, rebuild } from '../../pdf/write'
+import { derivedName, rebuild } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { cn } from '../../lib/cn'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
+import { ContinuePdf } from './continue-pdf'
 import { PageCanvas } from './page-canvas'
 
 interface Props {
@@ -18,7 +21,7 @@ interface Props {
 /**
  * Every page as a tile: drag to reorder (mouse or finger), arrows to move
  * focus, Alt+arrows to move the page, R to rotate, Delete to remove.
- * Nothing touches the file until Download.
+ * The page changes are written into the PDF on export.
  */
 export function OrganizeTool({ doc, sizes, bytes, name, password }: Props) {
   const [tiles, setTiles] = useState<Tile[]>(() => tilesFor(doc.numPages))
@@ -27,6 +30,7 @@ export function OrganizeTool({ doc, sizes, bytes, name, password }: Props) {
   const [dragging, setDragging] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const output = usePdfOutput()
   const grid = useRef<HTMLOListElement>(null)
 
   // The tile that should have focus once the grid has re-rendered: a moved
@@ -108,12 +112,13 @@ export function OrganizeTool({ doc, sizes, bytes, name, password }: Props) {
     }
   }
 
-  const save = async (only?: Set<number>) => {
+  const save = async (only?: Set<number>, next?: ToolSlug) => {
     setBusy(true)
     try {
       const plan = tiles.filter((tile) => !only || only.has(tile.key)).map(({ source, rotation }) => ({ source, rotation }))
-      download(await rebuild(bytes, plan, password), derivedName(name, only ? 'pages' : 'organized'))
-      setStatus(only ? `${plan.length} selected pages saved as a new PDF` : 'Saved')
+      const written = await rebuild(bytes, plan, password)
+      const problem = output(written, derivedName(name, only ? 'pages' : 'organized'), next)
+      setStatus(problem ?? (only ? `${plan.length} selected pages saved as a new PDF` : 'Saved'))
     } catch {
       setStatus('The file could not be written. Try again, or open it in another tool and save a copy first.')
     } finally {
@@ -155,6 +160,7 @@ export function OrganizeTool({ doc, sizes, bytes, name, password }: Props) {
           Download PDF
         </Button>
       </div>
+      <ContinuePdf from="organize" busy={busy} onContinue={(tool) => void save(undefined, tool)} />
       <p className="text-xs text-text-muted">
         Drag pages to reorder. Click to select, Shift-click for a range. Keyboard: arrows move between pages, Alt+arrows
         move the page, Space selects, R rotates, Delete removes.

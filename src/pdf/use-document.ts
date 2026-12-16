@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { FAILURE_TEXT, OpenError, openPdf } from './open'
+import { FAILURE_TEXT, MAX_PDF_BYTES, OpenError, openPdf } from './open'
 
 export interface PageSize {
   width: number
@@ -13,8 +13,6 @@ export type DocumentState =
   | { status: 'password'; name: string; wrong: boolean }
   | { status: 'error'; name: string; message: string }
   | { status: 'ready'; name: string; bytes: Uint8Array; doc: PDFDocumentProxy; sizes: PageSize[]; password?: string }
-
-const MAX_BYTES = 200 * 1024 * 1024
 
 /**
  * One open PDF. Page sizes start as copies of the first page and are corrected
@@ -73,7 +71,7 @@ export function useDocument() {
 
   const openFile = useCallback(
     async (file: File) => {
-      if (file.size > MAX_BYTES) {
+      if (file.size > MAX_PDF_BYTES) {
         setState({ status: 'error', name: file.name, message: 'Choose a PDF smaller than 200 MB.' })
         return
       }

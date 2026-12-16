@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PageSize } from '../../pdf/use-document'
 import { FAILURE_TEXT, OpenError, openPdf } from '../../pdf/open'
-import { download, merge } from '../../pdf/write'
+import { merge } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { move } from '../../pdf/organize'
 import { onArrival } from '../../lib/handoff'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
+import { ContinuePdf } from './continue-pdf'
 import { FileDrop } from './file-drop'
 import { PageCanvas } from './page-canvas'
 import { OrderList } from './order-list'
@@ -30,6 +33,7 @@ export function MergeTool() {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [passwords, setPasswords] = useState<Record<number, string>>({})
+  const output = usePdfOutput()
   const latest = useRef(items)
   useEffect(() => {
     latest.current = items
@@ -57,8 +61,7 @@ export function MergeTool() {
     setStatus(`${added.length} ${added.length === 1 ? 'file' : 'files'} added`)
   }
 
-  // Files dropped on the home page, taken once on arrival; later renders find the handoff empty.
-  useEffect(() => onArrival((files) => void add(files)), [])
+  useEffect(() => onArrival('merge', (files) => void add(files)), [])
 
   const removeItem = (id: number) =>
     setItems((current) => {
@@ -74,11 +77,11 @@ export function MergeTool() {
   }
 
   const ready = items.length >= 2 && items.every((item) => item.doc)
-  const run = async () => {
+  const run = async (next?: ToolSlug) => {
     setBusy(true)
     try {
-      download(await merge(items.map(({ bytes, password }) => ({ bytes, password }))), 'merged.pdf')
-      setStatus(`Merged ${items.length} files`)
+      const written = await merge(items.map(({ bytes, password }) => ({ bytes, password })))
+      setStatus(output(written, 'merged.pdf', next) ?? `Merged ${items.length} files`)
     } catch {
       setStatus('The files could not be merged. Try again.')
     } finally {
@@ -153,6 +156,7 @@ export function MergeTool() {
           {items.some((item) => item.problem) ? 'Unlock or remove the marked files first.' : status}
         </p>
       </div>
+      {ready && <ContinuePdf from="merge" busy={busy} onContinue={(tool) => void run(tool)} />}
     </section>
   )
 }

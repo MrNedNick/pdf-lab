@@ -3,8 +3,11 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PageSize } from '../../pdf/use-document'
 import { everyPage, parseRanges, rangeLabel } from '../../pdf/ranges'
 import { derivedName, download, split } from '../../pdf/write'
+import { usePdfOutput } from '../../pdf/use-pdf-output'
 import { zip } from '../../lib/zip'
+import type { ToolSlug } from '../../tools'
 import { Button } from '../button/button'
+import { ContinuePdf } from './continue-pdf'
 import { PageCanvas } from './page-canvas'
 
 interface Props {
@@ -22,6 +25,7 @@ export function SplitTool({ doc, sizes, bytes, name, password }: Props) {
   const [input, setInput] = useState(pages > 1 ? `1-${Math.ceil(pages / 2)}, ${Math.ceil(pages / 2) + 1}-` : '1')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const output = usePdfOutput()
   const inputId = useId()
   const errorId = useId()
 
@@ -30,13 +34,14 @@ export function SplitTool({ doc, sizes, bytes, name, password }: Props) {
     [mode, input, pages],
   )
 
-  const run = async () => {
+  const run = async (next?: ToolSlug) => {
     if (!result.ok) return
     setBusy(true)
     try {
       const parts = await split(bytes, result.ranges, password)
-      if (parts.length === 1) download(parts[0]!, derivedName(name, `pages-${rangeLabel(result.ranges[0]!)}`))
-      else {
+      if (parts.length === 1) {
+        setStatus(output(parts[0]!, derivedName(name, `pages-${rangeLabel(result.ranges[0]!)}`), next) ?? '1 file ready')
+      } else {
         const archive = await zip(
           parts.map((part, index) => ({
             name: derivedName(name, `pages-${rangeLabel(result.ranges[index]!)}`),
@@ -44,8 +49,8 @@ export function SplitTool({ doc, sizes, bytes, name, password }: Props) {
           })),
         )
         download(new Uint8Array(await archive.arrayBuffer()), derivedName(name, 'split', 'zip'), 'application/zip')
+        setStatus(`${parts.length} files ready`)
       }
-      setStatus(`${parts.length} ${parts.length === 1 ? 'file' : 'files'} ready`)
     } catch {
       setStatus('The file could not be split. Try again.')
     } finally {
@@ -112,6 +117,7 @@ export function SplitTool({ doc, sizes, bytes, name, password }: Props) {
           {status}
         </p>
       </div>
+      {result.ok && result.ranges.length === 1 && <ContinuePdf from="split" busy={busy} onContinue={(tool) => void run(tool)} />}
     </section>
   )
 }

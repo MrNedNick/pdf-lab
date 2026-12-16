@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { MORE, TASKS, toolFor, type Tool } from '../../tools'
 import { give } from '../../lib/handoff'
-import { link, navigate } from '../../lib/router'
+import { link } from '../../lib/router'
 import { Button } from '../button/button'
 import { FileDrop } from '../pdf/file-drop'
 
@@ -42,11 +42,6 @@ export function Home() {
   const [dropped, setDropped] = useState<File[] | null>(null)
   const choices = dropped ? choicesFor(dropped) : null
 
-  const open = (tool: Tool) => {
-    give(dropped!)
-    navigate(tool.slug)
-  }
-
   return (
     <section>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">PDF tools that never upload your files</h1>
@@ -64,7 +59,7 @@ export function Home() {
             {!choices.problem && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {choices.tools.map((tool, index) => (
-                  <Button key={tool.slug} variant={index === 0 ? 'primary' : 'outline'} onClick={() => open(tool)}>
+                  <Button key={tool.slug} variant={index === 0 ? 'primary' : 'outline'} onClick={() => give(dropped, tool.slug)}>
                     {tool.slug === 'merge' ? `Merge ${dropped.length} PDFs` : tool.slug === 'images' ? `Make a PDF from ${dropped.length === 1 ? 'the photo' : `${dropped.length} photos`}` : tool.title}
                   </Button>
                 ))}
