@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PageSize } from '../../pdf/use-document'
 import {
@@ -87,10 +87,12 @@ export function EditTool({ mode = 'edit', doc, sizes, bytes, name, password }: P
   const column = useRef<HTMLDivElement>(null)
   const lines = useRef(new Map<number, Promise<TextLine[]>>())
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = column.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.min(900, entry!.contentRect.width))))
+    const fit = () => setWidth(Math.max(240, Math.min(900, element.clientWidth)))
+    fit()
+    const observer = new ResizeObserver(fit)
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
