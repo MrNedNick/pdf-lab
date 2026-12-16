@@ -28,6 +28,7 @@ test('merge, sign and compress one PDF before downloading it', async ({ page, is
   await page.getByRole('tab', { name: 'Type' }).click()
   await page.getByLabel('Your name').fill('Alex Morgan')
   await page.getByRole('button', { name: 'Use this signature' }).click()
+  await expect(page.getByRole('img', { name: 'Your signature' })).toBeVisible()
   const overlay = page.getByLabel('Marks on page 1')
   const { width } = (await overlay.boundingBox())!
   await overlay.click({ position: { x: width * 0.6, y: width * 0.45 } })
